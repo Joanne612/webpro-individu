@@ -6,6 +6,9 @@ import type {
   WriterRecommendation,
 } from "./recommendations.types";
 
+const DEFAULT_SOURCE =
+  process.env.NEXT_PUBLIC_API_SOURCE === "mock" ? "mock" : "backend";
+
 /**
  * Mengambil rekomendasi topik populer (GET /proxy/topics/recommendations).
  */
@@ -14,7 +17,7 @@ export async function getTopicRecommendations(): Promise<
 > {
   return apiFetch<TopicRecommendation[]>("/proxy/topics/recommendations", {
     method: "GET",
-    source: "mock",
+    source: DEFAULT_SOURCE,
   });
 }
 
@@ -26,7 +29,7 @@ export async function getWriterRecommendations(): Promise<
 > {
   return apiFetch<WriterRecommendation[]>("/proxy/profiles/recommendations", {
     method: "GET",
-    source: "mock",
+    source: DEFAULT_SOURCE,
   });
 }
 
@@ -40,7 +43,7 @@ export async function getCommunityRecommendations(): Promise<
     "/proxy/communities/recommendations",
     {
       method: "GET",
-      source: "mock",
+      source: DEFAULT_SOURCE,
     }
   );
 }

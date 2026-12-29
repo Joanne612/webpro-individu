@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Wrapper from "@/components/_shared/Wrapper";
+import BackendHealthBadge from "@/components/_shared/BackendHealthBadge";
 
 /** Footer utama aplikasi yang menampilkan ringkasan platform dan tautan navigasi. */
 export default function MainFooter() {
@@ -71,6 +72,7 @@ export default function MainFooter() {
 
                     <div className="border-t border-[var(--dust)]/60 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--muted)]">
                         <p>© {new Date().getFullYear()} Tel-U Knowledge. Telkom University.</p>
+                        <BackendHealthBadge />
                         <p>Dibangun untuk kebutuhan akademik dan kolaborasi riset.</p>
                     </div>
                 </div>

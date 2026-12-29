@@ -159,9 +159,11 @@ export async function getArticleDetail(
   id: string,
   options?: { source?: "backend" | "mock" }
 ): Promise<ApiEnvelope<ArticleDetailData>> {
+  const defaultSource =
+    process.env.NEXT_PUBLIC_API_SOURCE === "mock" ? "mock" : "backend";
   return apiFetch<ArticleDetailData>(`/proxy/articles/${encodeURIComponent(id)}`, {
     method: "GET",
-    source: options?.source ?? "mock",
+    source: options?.source ?? defaultSource,
   });
 }
 
@@ -230,9 +232,12 @@ export async function getArticleFeed(
     ? `/proxy/articles/feed?${queryString}`
     : "/proxy/articles/feed";
 
+  const defaultSource =
+    process.env.NEXT_PUBLIC_API_SOURCE === "mock" ? "mock" : "backend";
+
   return apiFetch<ArticleFeedItem[]>(path, {
     method: "GET",
-    source: params?.source ?? "mock",
+    source: params?.source ?? defaultSource,
   });
 }
 

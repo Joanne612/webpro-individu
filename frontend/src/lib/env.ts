@@ -20,9 +20,24 @@ export const serverEnv = {
   },
   get MOCK_API_BASE_URL(): string {
     const val = process.env.MOCK_API_BASE_URL?.trim();
-    return val && val !== "" ? val.replace(/\/+$/, "") : "http://localhost:4000";
+    if (val && val !== "") {
+      return val.replace(/\/+$/, "");
+    }
+    return getRequiredServerEnv("API_BASE_URL");
   },
   get APP_ORIGIN(): string {
+    const explicit = process.env.APP_ORIGIN?.trim();
+    if (explicit && explicit !== "") {
+      return explicit.replace(/\/+$/, "");
+    }
+    const vercelProd = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+    if (vercelProd) {
+      return `https://${vercelProd.replace(/\/+$/, "")}`;
+    }
+    const vercelUrl = process.env.VERCEL_URL?.trim();
+    if (vercelUrl) {
+      return `https://${vercelUrl.replace(/\/+$/, "")}`;
+    }
     return getRequiredServerEnv("APP_ORIGIN");
   },
   /** Header IP tepercaya dari reverse proxy (misal: "x-real-ip", "cf-connecting-ip") */
