@@ -19,4 +19,5 @@ export default interface ArticleCardProps {
   isReposted?: boolean;
   className?: string;
   onClick?: () => void;
+  onSelect?: (id: string | number) => void;
 }

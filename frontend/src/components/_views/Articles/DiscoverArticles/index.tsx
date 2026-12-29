@@ -5,11 +5,14 @@ import Link from "next/link";
 import { Search, PenLine, Heart, MessageCircle, Bookmark } from "lucide-react";
 import { useArticleFeed, useToggleArticleBookmark } from "@/services/articles/articles.queries";
 import { useToast } from "@/components/ui/toast";
+import { useDebounce } from "@/hooks/use-debounce";
+import { filterArticlesByQuery } from "@/lib/filters";
 import { formatDate } from "@/lib/formatters";
 import { getErrorMessage } from "@/lib/api/error-messages";
 import type { DiscoverArticleItem } from "./discover-articles.types";
 
 const WRITE_ROUTE = "/editor-studio";
+const ARTICLES_PAGE_SIZE = 6;
 
 const defaultArticles: DiscoverArticleItem[] = Array.from({ length: 6 }, (_, i) => ({
   id: i + 1,
@@ -32,6 +35,8 @@ export default function DiscoverArticles() {
   const toggleBookmarkMutation = useToggleArticleBookmark();
   const { toast } = useToast();
   const [query, setQuery] = useState("");
+  const [visibleCount, setVisibleCount] = useState(ARTICLES_PAGE_SIZE);
+  const debouncedQuery = useDebounce(query, 300);
 
   const articles: DiscoverArticleItem[] = useMemo(() => {
     if (feedArticles && feedArticles.length > 0) {
@@ -56,9 +61,17 @@ export default function DiscoverArticles() {
     return defaultArticles;
   }, [feedArticles]);
 
-  const filtered = articles.filter((a) =>
-    a.title.toLowerCase().includes(query.toLowerCase())
+  const filtered = useMemo(
+    () => filterArticlesByQuery(articles, debouncedQuery),
+    [articles, debouncedQuery]
   );
+
+  const visibleArticles = useMemo(
+    () => filtered.slice(0, visibleCount),
+    [filtered, visibleCount]
+  );
+
+  const hasMore = visibleCount < filtered.length;
 
   const handleToggleBookmark = (id: string | number) => {
     toggleBookmarkMutation.mutate(String(id), {
@@ -82,7 +95,10 @@ export default function DiscoverArticles() {
           <input
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setVisibleCount(ARTICLES_PAGE_SIZE);
+            }}
             placeholder="Cari Judul Artikel Yang Cocok..."
             className="w-full rounded-full border border-[var(--dust)]/60 bg-transparent py-2.5 pl-5 pr-11 text-sm outline-none placeholder:text-gray-400 focus:border-red-600"
           />
@@ -128,66 +144,84 @@ export default function DiscoverArticles() {
           Artikel tidak ditemukan.
         </p>
       ) : (
-        <div className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
-          {filtered.map((a) => (
-            <article
-              key={a.id}
-              className="flex flex-col gap-3 rounded-lg bg-white p-3 shadow-sm group"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="size-3.5 shrink-0 rounded-sm bg-red-600" />
-                  <p className="truncate text-[10px] text-red-600">
-                    In {a.category} by {a.author} · {a.date}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  aria-label="Simpan artikel"
-                  onClick={() => handleToggleBookmark(a.id)}
-                  className="shrink-0 text-red-600 cursor-pointer hover:opacity-80 transition-opacity"
-                >
-                  <Bookmark
-                    className={`size-4 ${
-                      a.isBookmarked ? "fill-red-600 text-red-600" : ""
-                    }`}
-                  />
-                </button>
-              </div>
-
-              <Link
-                href={`/discover-articles/${a.id}`}
-                className="flex gap-3 sm:gap-4 cursor-pointer"
+        <>
+          <div className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
+            {visibleArticles.map((a) => (
+              <article
+                key={a.id}
+                className="flex flex-col gap-3 rounded-lg bg-white p-3 shadow-sm group"
               >
-                <img
-                  src={a.image}
-                  alt={a.title}
-                  className="size-24 sm:size-28 shrink-0 rounded-lg object-cover bg-gray-100"
-                />
-
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <h3 className="line-clamp-2 text-sm font-bold leading-snug group-hover:text-red-600 transition-colors">
-                    {a.title}
-                  </h3>
-                  <p className="mt-1 line-clamp-3 text-xs text-gray-600">
-                    {a.description}
-                  </p>
-
-                  <div className="mt-auto flex items-center gap-4 pt-2 text-[10px] font-medium text-gray-700">
-                    <span className="flex items-center gap-1">
-                      <Heart className="size-3 text-red-600" />
-                      {a.likes}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <MessageCircle className="size-3 text-red-600" />
-                      {a.comments}
-                    </span>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="size-3.5 shrink-0 rounded-sm bg-red-600" />
+                    <p className="truncate text-[10px] text-red-600">
+                      In {a.category} by {a.author} · {a.date}
+                    </p>
                   </div>
+                  <button
+                    type="button"
+                    aria-label="Simpan artikel"
+                    onClick={() => handleToggleBookmark(a.id)}
+                    className="shrink-0 text-red-600 cursor-pointer hover:opacity-80 transition-opacity"
+                  >
+                    <Bookmark
+                      className={`size-4 ${
+                        a.isBookmarked ? "fill-red-600 text-red-600" : ""
+                      }`}
+                    />
+                  </button>
                 </div>
-              </Link>
-            </article>
-          ))}
-        </div>
+
+                <Link
+                  href={`/discover-articles/${a.id}`}
+                  className="flex gap-3 sm:gap-4 cursor-pointer"
+                >
+                  <img
+                    src={a.image}
+                    alt={a.title}
+                    width={112}
+                    height={112}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-24 sm:size-28 shrink-0 rounded-lg object-cover bg-gray-100"
+                  />
+
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <h3 className="line-clamp-2 text-sm font-bold leading-snug group-hover:text-red-600 transition-colors">
+                      {a.title}
+                    </h3>
+                    <p className="mt-1 line-clamp-3 text-xs text-gray-600">
+                      {a.description}
+                    </p>
+
+                    <div className="mt-auto flex items-center gap-4 pt-2 text-[10px] font-medium text-gray-700">
+                      <span className="flex items-center gap-1">
+                        <Heart className="size-3 text-red-600" />
+                        {a.likes}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <MessageCircle className="size-3 text-red-600" />
+                        {a.comments}
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              </article>
+            ))}
+          </div>
+
+          {hasMore && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((prev) => prev + ARTICLES_PAGE_SIZE)}
+                className="rounded-lg border border-[var(--dust)] px-5 py-2 text-sm font-semibold text-[var(--primary-text)] hover:bg-[var(--background-accent)] transition-colors cursor-pointer"
+              >
+                Muat Lebih Banyak ({filtered.length - visibleArticles.length} lagi)
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

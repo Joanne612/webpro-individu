@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { memo, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { useToggleArticleRepost } from "@/services/articles/article-reposts.queries";
 import { getErrorMessage } from "@/lib/api/error-messages";
@@ -11,7 +11,7 @@ import { useToggleArticleLike, useToggleArticleBookmark } from "@/services/artic
 /**
  * Kartu artikel yang menampilkan info penulis, judul, ringkasan, gambar, dan metrik interaksi.
  */
-export default function ArticleCard({
+function ArticleCard({
     id,
     publisher = "Rifky Muhammad Prayudhi",
     postDate = "12 Sep 2026",
@@ -28,10 +28,19 @@ export default function ArticleCard({
     isReposted = false,
     className = "",
     onClick,
+    onSelect,
 }: ArticleCardProps) {
+    const handleCardClick = () => {
+        if (onSelect && id !== undefined) {
+            onSelect(id);
+            return;
+        }
+        onClick?.();
+    };
+
     return (
         <article
-            onClick={onClick}
+            onClick={handleCardClick}
             className={cn(
                 "w-full max-w-[679px] flex flex-col select-none cursor-pointer group",
                 className
@@ -42,6 +51,10 @@ export default function ArticleCard({
                     <img
                         src={avatarUrl}
                         alt={publisher}
+                        width={24}
+                        height={24}
+                        loading="lazy"
+                        decoding="async"
                         className="w-6 h-6 rounded-[3px] object-cover shrink-0"
                     />
                 ) : (
@@ -74,6 +87,10 @@ export default function ArticleCard({
                     <img
                         src={imageUrl}
                         alt={imageAlt || title}
+                        width={160}
+                        height={107}
+                        loading="lazy"
+                        decoding="async"
                         className="w-[100px] h-[72px] sm:w-[140px] sm:h-[96px] md:w-[160px] md:h-[107px] rounded-lg sm:rounded-xl object-cover shrink-0 bg-[var(--background-accent)]"
                     />
                 ) : (
@@ -322,3 +339,5 @@ function BookmarkButton({
         </Button>
     );
 }
+
+export default memo(ArticleCard);

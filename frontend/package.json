@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "mock:server": "node mock/server.mjs",
     "mock:validate": "node scripts/validate-mock.mjs",
     "api:types": "openapi-typescript http://localhost:3002/api-docs-json -o src/lib/api/schema.d.ts"
@@ -47,6 +49,7 @@
     "json-server": "^0.17.4",
     "openapi-typescript": "^7.13.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3.2.7"
   }
 }

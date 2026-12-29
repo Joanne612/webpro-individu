@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useArticleFeed } from "@/services/articles/articles.queries";
 import {
@@ -37,15 +38,33 @@ function ArticleCardSkeleton() {
   );
 }
 
+const INITIAL_FEED_COUNT = 5;
+const FEED_LOAD_STEP = 5;
+
 /**
  * Halaman utama (beranda) yang menampilkan feed artikel publik beserta
  * panel rekomendasi penulis dan forum aktif di sisi kanan.
  */
 export default function HomeView() {
   const router = useRouter();
+  const [visibleCount, setVisibleCount] = useState(INITIAL_FEED_COUNT);
   const { data: articles, isLoading, isError, error, refetch } = useArticleFeed();
   const { data: writers } = useWriterRecommendations();
   const { data: communities } = useCommunityRecommendations();
+
+  const visibleArticles = useMemo(
+    () => (articles ? articles.slice(0, visibleCount) : []),
+    [articles, visibleCount]
+  );
+
+  const hasMoreArticles = Boolean(articles && visibleCount < articles.length);
+
+  const handleOpenArticle = useCallback(
+    (id: string | number) => {
+      router.push(`/discover-articles/${id}`);
+    },
+    [router]
+  );
 
   return (
     <div className="w-full flex flex-col lg:flex-row items-start justify-between gap-10 lg:gap-12 xl:gap-16 py-2 sm:py-6">
@@ -86,34 +105,44 @@ export default function HomeView() {
               Belum ada artikel publik yang tersedia.
             </div>
           ) : (
-            articles.map((article, index) => (
-              <div key={article.id} className="flex flex-col gap-10">
-                <ArticleCard
-                  id={article.id}
-                  topic={article.topic}
-                  publisher={article.author.displayName}
-                  avatarUrl={article.author.avatarUrl || undefined}
-                  postDate={formatDate(article.publishedAt || article.createdAt)}
-                  title={article.title}
-                  description={article.excerpt || article.subtitle || ""}
-                  imageUrl={article.coverImageUrl || ""}
-                  likesCount={formatCounter(article.stats.likesCount)}
-                  commentsCount={formatCounter(article.stats.commentsCount)}
-                  repostsCount={formatCounter(article.stats.repostsCount)}
-                  isLiked={article.isLiked}
-                  isBookmarked={article.isBookmarked}
-                  isReposted={article.isReposted}
-                  onClick={() =>
-                    router.push(
-                      `/discover-articles/${article.id}`
-                    )
-                  }
-                />
-                {index < articles.length - 1 && (
-                  <div className="w-full border-t border-[var(--dust)]/40" />
-                )}
-              </div>
-            ))
+            <>
+              {visibleArticles.map((article, index) => (
+                <div key={article.id} className="flex flex-col gap-10">
+                  <ArticleCard
+                    id={article.id}
+                    topic={article.topic}
+                    publisher={article.author.displayName}
+                    avatarUrl={article.author.avatarUrl || undefined}
+                    postDate={formatDate(article.publishedAt || article.createdAt)}
+                    title={article.title}
+                    description={article.excerpt || article.subtitle || ""}
+                    imageUrl={article.coverImageUrl || ""}
+                    likesCount={formatCounter(article.stats.likesCount)}
+                    commentsCount={formatCounter(article.stats.commentsCount)}
+                    repostsCount={formatCounter(article.stats.repostsCount)}
+                    isLiked={article.isLiked}
+                    isBookmarked={article.isBookmarked}
+                    isReposted={article.isReposted}
+                    onSelect={handleOpenArticle}
+                  />
+                  {index < visibleArticles.length - 1 && (
+                    <div className="w-full border-t border-[var(--dust)]/40" />
+                  )}
+                </div>
+              ))}
+
+              {hasMoreArticles && (
+                <div className="flex justify-center pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((prev) => prev + FEED_LOAD_STEP)}
+                    className="px-5 py-2.5 text-sm font-semibold text-[var(--primary-text)] border border-[var(--dust)] rounded-lg hover:bg-[var(--background-accent)] transition-colors cursor-pointer"
+                  >
+                    Muat Lebih Banyak ({articles!.length - visibleArticles.length} lagi)
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>

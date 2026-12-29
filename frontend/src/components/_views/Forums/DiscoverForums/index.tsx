@@ -5,10 +5,14 @@ import { useCommunities } from "@/services/communities/community-posts.queries";
 import CreateCommunityDialog from "@/components/_views/Forums/MyForums/CreateCommunityDialog";
 import { useJoinedForumIds, useToggleJoinForum } from "@/services/communities/forum.queries";
 import { useToast } from "@/components/ui/toast";
+import { useDebounce } from "@/hooks/use-debounce";
+import { filterCommunitiesByQuery } from "@/lib/filters";
 import type {
     CommunityCardProps,
     DiscoverCommunityItem,
 } from "./discover-forums.types";
+
+const FORUMS_PAGE_SIZE = 6;
 
 const defaultCommunities: DiscoverCommunityItem[] = [
     {
@@ -252,6 +256,10 @@ function CommunityCard({
                     <img
                         src={community.image}
                         alt={community.name}
+                        width={144}
+                        height={144}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover transition duration-300 hover:scale-105"
                     />
                 </div>
@@ -292,6 +300,8 @@ function CommunityCard({
 export default function DiscoverForumsView() {
     const { data: apiCommunities } = useCommunities();
     const [search, setSearch] = useState("");
+    const [visibleCount, setVisibleCount] = useState(FORUMS_PAGE_SIZE);
+    const debouncedSearch = useDebounce(search, 300);
     const joinedIds = useJoinedForumIds();
     const toggleJoin = useToggleJoinForum();
     const { toast } = useToast();
@@ -323,11 +333,17 @@ export default function DiscoverForumsView() {
         return defaultCommunities;
     }, [apiCommunities]);
 
-    const filteredCommunities = useMemo(() => {
-        return communities.filter((community) =>
-            community.name.toLowerCase().includes(search.toLowerCase())
-        );
-    }, [communities, search]);
+    const filteredCommunities = useMemo(
+        () => filterCommunitiesByQuery(communities, debouncedSearch),
+        [communities, debouncedSearch]
+    );
+
+    const visibleCommunities = useMemo(
+        () => filteredCommunities.slice(0, visibleCount),
+        [filteredCommunities, visibleCount]
+    );
+
+    const hasMoreCommunities = visibleCount < filteredCommunities.length;
 
     return (
         <div className="w-full py-2 text-[#202020]">
@@ -337,7 +353,10 @@ export default function DiscoverForumsView() {
                         <input
                             type="text"
                             value={search}
-                            onChange={(e) => setSearch(e.target.value)}
+                            onChange={(e) => {
+                                setSearch(e.target.value);
+                                setVisibleCount(FORUMS_PAGE_SIZE);
+                            }}
                             placeholder="Cari Nama Forum Yang Cocok..."
                             className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-[#333333] outline-none placeholder:text-[#A0A4AB]"
                         />
@@ -357,17 +376,31 @@ export default function DiscoverForumsView() {
                     </button>
                 </div>
 
-                {filteredCommunities.length > 0 ? (
-                    <div className="grid grid-cols-1 gap-x-7 gap-y-8 md:grid-cols-2 lg:gap-x-8 lg:gap-y-8">
-                        {filteredCommunities.map((community) => (
-                            <CommunityCard
-                                key={community.id}
-                                community={community}
-                                followed={joinedIds.has(String(community.id))}
-                                onFollow={() => handleFollow(community.id)}
-                            />
-                        ))}
-                    </div>
+                {visibleCommunities.length > 0 ? (
+                    <>
+                        <div className="grid grid-cols-1 gap-x-7 gap-y-8 md:grid-cols-2 lg:gap-x-8 lg:gap-y-8">
+                            {visibleCommunities.map((community) => (
+                                <CommunityCard
+                                    key={community.id}
+                                    community={community}
+                                    followed={joinedIds.has(String(community.id))}
+                                    onFollow={() => handleFollow(community.id)}
+                                />
+                            ))}
+                        </div>
+
+                        {hasMoreCommunities && (
+                            <div className="mt-8 flex justify-center">
+                                <button
+                                    type="button"
+                                    onClick={() => setVisibleCount((prev) => prev + FORUMS_PAGE_SIZE)}
+                                    className="rounded-lg border border-[var(--dust)] px-5 py-2.5 text-sm font-semibold text-[var(--primary-text)] hover:bg-[var(--background-accent)] transition-colors cursor-pointer"
+                                >
+                                    Muat Lebih Banyak ({filteredCommunities.length - visibleCommunities.length} lagi)
+                                </button>
+                            </div>
+                        )}
+                    </>
                 ) : (
                     <div className="flex min-h-[300px] flex-col items-center justify-center text-center">
                         <div className="mb-4 rounded-full bg-[#FCE9E8] p-5 text-[#E9231A]">
