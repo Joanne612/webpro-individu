@@ -88,6 +88,12 @@ export default function AiAssistPanel({
 }: AiAssistPanelProps) {
   const [instruction, setInstruction] = useState("");
   const [resultText, setResultText] = useState<string | null>(null);
+  const [resultMeta, setResultMeta] = useState<{
+    tone?: string;
+    wordCount?: number;
+    isFallback?: boolean;
+    notice?: string;
+  } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [activeAction, setActiveAction] = useState<AiAssistAction | null>(null);
   const [lastRequest, setLastRequest] = useState<{
@@ -219,6 +225,7 @@ export default function AiAssistPanel({
       setLastRequest({ action, customInstruction: trimmedInstruction });
       setActiveAction(action);
       setErrorMessage(null);
+      setResultMeta(null);
 
       const payload: AiAssistPayload = {
         action,
@@ -249,6 +256,12 @@ export default function AiAssistPanel({
           return;
         }
         setResultText(output);
+        setResultMeta({
+          tone: res?.data?.tone,
+          wordCount: res?.data?.wordCount,
+          isFallback: res?.data?.isFallback,
+          notice: res?.data?.notice,
+        });
       } catch (err) {
         if (controller.signal.aborted || isAbortError(err)) {
           return;
@@ -421,6 +434,27 @@ export default function AiAssistPanel({
 
       {resultText && !isLoading && (
         <div className="rounded-xl border border-[var(--dust)] bg-[var(--background-accent)]/45 p-3.5 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--dust)] bg-[var(--background)] px-2.5 py-0.5 font-medium text-[var(--foreground)]">
+              Draf AI · Belum Disimpan
+              {resultMeta?.tone ? ` · Gaya: ${resultMeta.tone}` : ""}
+              {typeof resultMeta?.wordCount === "number"
+                ? ` · ${resultMeta.wordCount} kata`
+                : ""}
+            </span>
+            {resultMeta?.isFallback && (
+              <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 font-medium text-amber-700">
+                Fallback Aman Aktif
+              </span>
+            )}
+          </div>
+
+          {resultMeta?.notice && (
+            <p className="text-xs text-amber-700 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5">
+              {resultMeta.notice}
+            </p>
+          )}
+
           <div className="max-h-[220px] overflow-y-auto text-sm leading-relaxed text-[var(--foreground)] whitespace-pre-wrap">
             {resultText}
           </div>

@@ -11,7 +11,13 @@ export type AiAssistPayload = components["schemas"]["AiAssistDto"];
 export type AiAssistAction = AiAssistPayload["action"];
 
 /**
- * Data respons hasil bantuan penulisan AI dari OpenAPI `schema.d.ts`.
+ * Data respons hasil bantuan penulisan AI (mengikuti OpenAPI `AiAssistDataDto` + metadata normalisasi backend).
  */
-export type AiAssistData = components["schemas"]["AiAssistDataDto"];
+export type AiAssistData = components["schemas"]["AiAssistDataDto"] & {
+  tone?: string;
+  actionApplied?: AiAssistAction;
+  wordCount?: number;
+  isFallback?: boolean;
+  notice?: string;
+};
 
